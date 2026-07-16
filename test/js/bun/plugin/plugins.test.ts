@@ -693,6 +693,38 @@ it.concurrent("onResolve can redirect a specifier to a real file in the file nam
   expect(exitCode).toBe(0);
 });
 
+it.concurrent("onResolve can intercept a bare specifier without a file extension", async () => {
+  using dir = tempDir("plugin-onresolve-bare-specifier", {
+    "preload.js": `
+      Bun.plugin({
+        name: "bare-specifier",
+        setup(build) {
+          build.onResolve({ filter: /^vscode$/ }, () => ({ path: "vscode-api", namespace: "virtual" }));
+          build.onLoad({ filter: /.*/, namespace: "virtual" }, () => ({
+            contents: "export const intercepted = true;",
+            loader: "js",
+          }));
+        },
+      });
+    `,
+    "entry.js": `
+      import { intercepted } from "vscode";
+      console.log(intercepted);
+    `,
+  });
+
+  await using proc = Bun.spawn({
+    cmd: [bunExe(), "--preload", "./preload.js", "./entry.js"],
+    env: bunEnv,
+    cwd: String(dir),
+    stderr: "pipe",
+  });
+  const [stdout, stderr, exitCode] = await Promise.all([proc.stdout.text(), proc.stderr.text(), proc.exited]);
+
+  expect(stdout.trim() || stderr).toBe("true");
+  expect(exitCode).toBe(0);
+});
+
 it.concurrent("a no-op onResolve that returns args.path unchanged is transparent", async () => {
   using dir = tempDir("plugin-onresolve-no-op", {
     "preload.js": `
