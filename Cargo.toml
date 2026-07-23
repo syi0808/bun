@@ -438,6 +438,9 @@ bun_spawn_sys = { path = "src/spawn_sys" }
 bun_tcc_sys = { path = "src/tcc_sys" }
 bun_uws_sys = { path = "src/uws_sys" }
 bun_zstd = { path = "src/zstd" }
+nwipc-error = { path = "../nwipc/crates/domain/nwipc-error" }
+nwipc-peer = { path = "../nwipc/crates/peer/nwipc-peer" }
+nwipc-peer-core = { path = "../nwipc/crates/peer/nwipc-peer-core" }
 bun_options_types = { path = "src/options_types" }
 bun_bunfig = { path = "src/bunfig" }
 bun_output = { path = "src/output" }

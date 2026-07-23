@@ -107,6 +107,11 @@ bun_install_jsc.workspace = true
 bun_patch_jsc.workspace = true
 bun_css_jsc.workspace = true
 
+[target.'cfg(target_os = "macos")'.dependencies]
+nwipc-error.workspace = true
+nwipc-peer.workspace = true
+nwipc-peer-core.workspace = true
+
 [features]
 default = []
 # Mirrors Zig `Environment.show_crash_trace` — extra debug breakpoints / params.
