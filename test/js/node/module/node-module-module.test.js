@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { bunEnv, bunExe, ospath } from "harness";
-import Module, { _nodeModulePaths, builtinModules, createRequire, isBuiltin, wrap } from "module";
+import { bunEnv, bunExe, ospath, tempDir } from "harness";
+import Module, { _nodeModulePaths, builtinModules, createRequire, isBuiltin, registerHooks, wrap } from "module";
 import path from "path";
 
 describe.concurrent("node-module-module", () => {
@@ -363,5 +363,201 @@ describe.concurrent("node-module-module", () => {
    ./j.cjs (seen)
    ./k.cjs (seen)`);
     expect(await proc.exited).toBe(0);
+  });
+
+  // https://github.com/oven-sh/bun/issues/34171
+  describe("registerHooks", () => {
+    test("is a named ESM export of node:module", async () => {
+      await using proc = Bun.spawn({
+        cmd: [
+          bunExe(),
+          "-e",
+          `import { builtinModules, createRequire, registerHooks } from "node:module"; console.log(typeof registerHooks);`,
+        ],
+        env: bunEnv,
+        stderr: "pipe",
+      });
+      const [stdout, stderr, exitCode] = await Promise.all([proc.stdout.text(), proc.stderr.text(), proc.exited]);
+      expect(stdout).toBe("function\n");
+      expect(exitCode).toBe(0);
+    });
+
+    test("named export, default export, and CJS require agree", () => {
+      expect(registerHooks).toBeFunction();
+      expect(Module.registerHooks).toBe(registerHooks);
+      expect(require("module").registerHooks).toBe(registerHooks);
+    });
+
+    // Shape assertions below verified against Node v26.3.0.
+    test("returns a frozen ModuleHooks object with a deregister method", () => {
+      const resolve = () => {};
+      const load = () => {};
+      const hooks = registerHooks({ resolve, load });
+      expect(hooks.constructor.name).toBe("ModuleHooks");
+      expect(Object.isFrozen(hooks)).toBe(true);
+      expect(Object.getOwnPropertyNames(hooks)).toEqual(["resolve", "load"]);
+      expect(hooks.resolve).toBe(resolve);
+      expect(hooks.load).toBe(load);
+      expect(hooks.deregister()).toBeUndefined();
+      // deregister is idempotent
+      expect(hooks.deregister()).toBeUndefined();
+    });
+
+    test("accepts missing and nullish hook properties", () => {
+      expect(() => registerHooks({})).not.toThrow();
+      expect(() => registerHooks({ resolve: null, load: null })).not.toThrow();
+      expect(() => registerHooks({ resolve: undefined, load: undefined })).not.toThrow();
+    });
+
+    test("rejects non-function hooks with ERR_INVALID_ARG_TYPE", () => {
+      expect(() => registerHooks({ resolve: 1 })).toThrow(
+        expect.objectContaining({
+          name: "TypeError",
+          code: "ERR_INVALID_ARG_TYPE",
+          message: 'The "hooks.resolve" property must be of type function. Received type number (1)',
+        }),
+      );
+      expect(() => registerHooks({ load: "x" })).toThrow(
+        expect.objectContaining({
+          name: "TypeError",
+          code: "ERR_INVALID_ARG_TYPE",
+          message: `The "hooks.load" property must be of type function. Received type string ('x')`,
+        }),
+      );
+    });
+
+    test("rejects nullish hooks argument with TypeError", () => {
+      expect(() => registerHooks()).toThrow(TypeError);
+      expect(() => registerHooks(null)).toThrow(TypeError);
+    });
+
+    test("intercepts a bare ESM specifier with stable static and dynamic import identity", async () => {
+      using dir = tempDir("module-register-hooks-bare-esm", {
+        "preload.mjs": `
+          import { registerHooks } from "node:module";
+
+          globalThis.vscodeAPI = { commands: {} };
+          globalThis.vscodeParentURLs = [];
+
+          registerHooks({
+            resolve(specifier, context, nextResolve) {
+              if (specifier !== "vscode") {
+                return nextResolve(specifier, context);
+              }
+
+              globalThis.vscodeParentURLs.push(context.parentURL);
+              const source = [
+                "export const commands = globalThis.vscodeAPI.commands;",
+                "export default globalThis.vscodeAPI;",
+              ].join("\\n");
+              return {
+                url: "data:text/javascript," + encodeURIComponent(source),
+                shortCircuit: true,
+              };
+            },
+          });
+        `,
+        "entry.mjs": `
+          import vscodeDefault, * as vscode from "vscode";
+          import { commands } from "vscode";
+
+          const dynamicallyImported = await import("vscode");
+          console.log(JSON.stringify({
+            namespaceIdentity: vscode.commands === globalThis.vscodeAPI.commands,
+            defaultIdentity: vscodeDefault === globalThis.vscodeAPI,
+            namedIdentity: commands === vscode.commands,
+            dynamicIdentity: dynamicallyImported.commands === vscode.commands,
+            parentURLs: globalThis.vscodeParentURLs,
+          }));
+        `,
+      });
+
+      await using proc = Bun.spawn({
+        cmd: [bunExe(), "--preload", "./preload.mjs", "./entry.mjs"],
+        env: bunEnv,
+        cwd: String(dir),
+        stderr: "pipe",
+      });
+      const [stdout, stderr, exitCode] = await Promise.all([proc.stdout.text(), proc.stderr.text(), proc.exited]);
+
+      const entryURL = Bun.pathToFileURL(path.join(String(dir), "entry.mjs")).href;
+      expect(stdout.trim() ? JSON.parse(stdout) : { crashed: stderr }).toEqual({
+        namespaceIdentity: true,
+        defaultIdentity: true,
+        namedIdentity: true,
+        dynamicIdentity: true,
+        parentURLs: [entryURL, entryURL, entryURL],
+      });
+      expect(exitCode).toBe(0);
+    });
+
+    test("chains resolve hooks in reverse registration order and deregisters them", async () => {
+      using dir = tempDir("module-register-hooks-chain", {
+        "preload.mjs": `
+          import { registerHooks } from "node:module";
+
+          globalThis.resolveHookOrder = [];
+          globalThis.firstHook = registerHooks({
+            resolve(specifier, context, nextResolve) {
+              if (!specifier.startsWith("vscode-")) {
+                return nextResolve(specifier, context);
+              }
+              globalThis.resolveHookOrder.push("first:" + specifier);
+              return {
+                url: "data:text/javascript," + encodeURIComponent(
+                  "export default " + JSON.stringify(specifier) + ";",
+                ),
+                shortCircuit: true,
+              };
+            },
+          });
+          globalThis.secondHook = registerHooks({
+            resolve(specifier, context, nextResolve) {
+              if (specifier.startsWith("vscode-")) {
+                globalThis.resolveHookOrder.push("second:" + specifier);
+              }
+              return nextResolve(specifier, context);
+            },
+          });
+        `,
+        "entry.mjs": `
+          import before from "vscode-before";
+
+          globalThis.secondHook.deregister();
+          const after = await import("vscode-after");
+          globalThis.firstHook.deregister();
+
+          let rejectedAfterDeregister = false;
+          try {
+            await import("vscode-disabled");
+          } catch {
+            rejectedAfterDeregister = true;
+          }
+
+          console.log(JSON.stringify({
+            before,
+            after: after.default,
+            order: globalThis.resolveHookOrder,
+            rejectedAfterDeregister,
+          }));
+        `,
+      });
+
+      await using proc = Bun.spawn({
+        cmd: [bunExe(), "--preload", "./preload.mjs", "./entry.mjs"],
+        env: bunEnv,
+        cwd: String(dir),
+        stderr: "pipe",
+      });
+      const [stdout, stderr, exitCode] = await Promise.all([proc.stdout.text(), proc.stderr.text(), proc.exited]);
+
+      expect(stdout.trim() ? JSON.parse(stdout) : { crashed: stderr }).toEqual({
+        before: "vscode-before",
+        after: "vscode-after",
+        order: ["second:vscode-before", "first:vscode-before", "first:vscode-after"],
+        rejectedAfterDeregister: true,
+      });
+      expect(exitCode).toBe(0);
+    });
   });
 });

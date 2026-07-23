@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "aead"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0"
+dependencies = [
+ "crypto-common",
+ "generic-array",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1710,6 +1720,9 @@ dependencies = [
  "getrandom",
  "libc",
  "lol_html",
+ "nwipc-error",
+ "nwipc-peer",
+ "nwipc-peer-core",
  "rust-argon2",
  "scopeguard",
  "sha3",
@@ -2336,6 +2349,30 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
 
 [[package]]
+name = "chacha20"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c3613f74bd2eac03dad61bd53dbe620703d4371614fe0bc3b9f04dd36fe4e818"
+dependencies = [
+ "cfg-if",
+ "cipher",
+ "cpufeatures",
+]
+
+[[package]]
+name = "chacha20poly1305"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10cd79432192d1c0f4e1a0fef9527696cc039165d729fb41b3f4f4f354c2dc35"
+dependencies = [
+ "aead",
+ "chacha20",
+ "cipher",
+ "poly1305",
+ "zeroize",
+]
+
+[[package]]
 name = "ciborium"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2370,6 +2407,7 @@ checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
 dependencies = [
  "crypto-common",
  "inout",
+ "zeroize",
 ]
 
 [[package]]
@@ -2808,6 +2846,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc0fef456e4baa96da950455cd02c081ca953b141298e41db3fc7e36b1da849c"
 
 [[package]]
+name = "hkdf"
+version = "0.12.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b5f8eb2ad728638ea2c7d47a21db23b7b58a72ed6a38256b8a1849f15fbbdf7"
+dependencies = [
+ "hmac",
+]
+
+[[package]]
+name = "hmac"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
+dependencies = [
+ "digest",
+]
+
+[[package]]
 name = "id-arena"
 version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2971,6 +3027,312 @@ dependencies = [
 ]
 
 [[package]]
+name = "nwipc-atomic"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-layout",
+ "nwipc-memory-api",
+]
+
+[[package]]
+name = "nwipc-bootstrap-codec"
+version = "0.0.0"
+dependencies = [
+ "nwipc-bootstrap-schema",
+ "nwipc-error",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-bootstrap-schema"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-capabilities"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+]
+
+[[package]]
+name = "nwipc-channel-core"
+version = "0.0.0"
+dependencies = [
+ "nwipc-atomic",
+ "nwipc-error",
+ "nwipc-flow-control",
+ "nwipc-fragment",
+ "nwipc-record",
+ "nwipc-ring-reader",
+ "nwipc-ring-writer",
+]
+
+[[package]]
+name = "nwipc-channel-transport"
+version = "0.0.0"
+dependencies = [
+ "nwipc-atomic",
+ "nwipc-capabilities",
+ "nwipc-channel-core",
+ "nwipc-error",
+ "nwipc-layout",
+ "nwipc-memory-api",
+ "nwipc-protocol",
+ "nwipc-signal-api",
+ "nwipc-signal-hybrid",
+ "nwipc-signal-poll",
+ "nwipc-validation",
+]
+
+[[package]]
+name = "nwipc-crypto"
+version = "0.0.0"
+dependencies = [
+ "chacha20poly1305",
+ "hkdf",
+ "nwipc-error",
+ "nwipc-types",
+ "sha2",
+ "zeroize",
+]
+
+[[package]]
+name = "nwipc-error"
+version = "0.0.0"
+
+[[package]]
+name = "nwipc-flow-control"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+]
+
+[[package]]
+name = "nwipc-fragment"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-layout",
+ "nwipc-record",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-layout"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-mach-transfer"
+version = "0.0.0"
+dependencies = [
+ "nwipc-bootstrap-schema",
+ "nwipc-error",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-macos-transport"
+version = "0.0.0"
+dependencies = [
+ "nwipc-bootstrap-schema",
+ "nwipc-capabilities",
+ "nwipc-channel-core",
+ "nwipc-channel-transport",
+ "nwipc-crypto",
+ "nwipc-error",
+ "nwipc-layout",
+ "nwipc-memory-api",
+ "nwipc-memory-mach",
+ "nwipc-peer-core",
+ "nwipc-protocol",
+ "nwipc-renderer-api",
+ "nwipc-renderer-bootstrap",
+ "nwipc-signal-api",
+ "nwipc-signal-mach",
+ "nwipc-signal-poll",
+ "nwipc-types",
+ "nwipc-validation",
+]
+
+[[package]]
+name = "nwipc-memory-api"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-memory-mach"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-mach-transfer",
+ "nwipc-memory-api",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-peer"
+version = "0.0.0"
+dependencies = [
+ "nwipc-bootstrap-schema",
+ "nwipc-capabilities",
+ "nwipc-error",
+ "nwipc-macos-transport",
+ "nwipc-peer-bootstrap",
+ "nwipc-peer-core",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-peer-bootstrap"
+version = "0.0.0"
+dependencies = [
+ "nwipc-bootstrap-codec",
+ "nwipc-bootstrap-schema",
+ "nwipc-error",
+]
+
+[[package]]
+name = "nwipc-peer-core"
+version = "0.0.0"
+dependencies = [
+ "nwipc-bootstrap-schema",
+ "nwipc-capabilities",
+ "nwipc-error",
+ "nwipc-protocol",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-protocol"
+version = "0.0.0"
+dependencies = [
+ "nwipc-capabilities",
+ "nwipc-error",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-record"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-layout",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-renderer-api"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-renderer-bootstrap"
+version = "0.0.0"
+dependencies = [
+ "nwipc-bootstrap-schema",
+ "nwipc-capabilities",
+ "nwipc-error",
+ "nwipc-protocol",
+ "nwipc-renderer-api",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-ring-core"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-layout",
+ "nwipc-record",
+]
+
+[[package]]
+name = "nwipc-ring-reader"
+version = "0.0.0"
+dependencies = [
+ "nwipc-atomic",
+ "nwipc-error",
+ "nwipc-record",
+ "nwipc-ring-core",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-ring-writer"
+version = "0.0.0"
+dependencies = [
+ "nwipc-atomic",
+ "nwipc-error",
+ "nwipc-fragment",
+ "nwipc-layout",
+ "nwipc-record",
+ "nwipc-ring-core",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-signal-api"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+]
+
+[[package]]
+name = "nwipc-signal-hybrid"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-signal-api",
+ "nwipc-signal-poll",
+]
+
+[[package]]
+name = "nwipc-signal-mach"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-mach-transfer",
+ "nwipc-signal-api",
+ "nwipc-types",
+]
+
+[[package]]
+name = "nwipc-signal-poll"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+]
+
+[[package]]
+name = "nwipc-types"
+version = "0.0.0"
+
+[[package]]
+name = "nwipc-validation"
+version = "0.0.0"
+dependencies = [
+ "nwipc-error",
+ "nwipc-layout",
+ "nwipc-record",
+ "nwipc-types",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2981,6 +3343,12 @@ name = "oorandom"
 version = "11.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6790f58c7ff633d8771f42965289203411a5e5c68388703c06e14f24770b41e"
+
+[[package]]
+name = "opaque-debug"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 
 [[package]]
 name = "paste"
@@ -3073,6 +3441,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "51bae2ac328883f7acdfea3d66a7c35751187f870bc81f94563733a154d7a670"
 dependencies = [
  "plotters-backend",
+]
+
+[[package]]
+name = "poly1305"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8159bd90725d2df49889a078b54f4f79e87f1f8a8444194cdca81d38f5393abf"
+dependencies = [
+ "cpufeatures",
+ "opaque-debug",
+ "universal-hash",
 ]
 
 [[package]]
@@ -3303,6 +3682,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha2"
+version = "0.10.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
+
+[[package]]
 name = "sha3"
 version = "0.10.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3428,6 +3818,16 @@ name = "unicode-xid"
 version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
+
+[[package]]
+name = "universal-hash"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea"
+dependencies = [
+ "crypto-common",
+ "subtle",
+]
 
 [[package]]
 name = "version_check"

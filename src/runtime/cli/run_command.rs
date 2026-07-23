@@ -1340,6 +1340,8 @@ impl Run {
             // SAFETY: FFI; `vm.global` is live for the VM lifetime.
             unsafe { JSC__JSGlobalObject__addGc(vm.global) };
         }
+        #[cfg(target_os = "macos")]
+        crate::nwipc::install_if_configured(vm.global());
     }
 
     /// `Run.start` — load the entry point, run the event loop until idle,

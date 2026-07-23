@@ -97,8 +97,19 @@ impl PluginRunner {
                 return true;
             }
         }
-        !bun_paths::is_absolute(specifier)
-            && bun_core::strings::index_of_char_usize(specifier, b':').is_some()
+        if bun_paths::is_absolute(specifier) {
+            return false;
+        }
+
+        if bun_core::strings::index_of_char_usize(specifier, b':').is_some() {
+            return true;
+        }
+
+        // Bare package specifiers without an extension (for example `vscode`
+        // or `@scope/pkg`) must still reach runtime resolve hooks. Explicit
+        // relative paths without an extension remain excluded by this cheap
+        // pre-filter.
+        !(specifier.starts_with(b"./") || specifier.starts_with(b"../"))
     }
 }
 
